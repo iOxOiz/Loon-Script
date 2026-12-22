@@ -1,6 +1,10 @@
 /**
  * loon-harvest.js —— Loon 凭证采集器（手机 App → 青龙）
  * ============================================================
+ * v1.15.9 ｜ 2026-12-22 ｜ 修值得买成功提示刷屏：_single 占位 pin 不再误判新账号
+ *      1.15.9：SMZDM_COOKIE 的 pin 是占位 '_single'，旧 isNewRow 只排除 '_'，
+ *              旧值里永远找不到 '_single'，于是每次写入都被当成「新账号」绕过成功静默、
+ *              每次都弹「已采集 · 值得买」。现排除 '_' 开头的占位 pin，成功默认静默恢复。
  * v1.15.8 ｜ 2026-12-15 ｜ 抓不到 uuid 时用「老值」补，不再往新票里塞别的设备的 uuid
  *      1.15.8（老大定：「uuid 抓不到用老的」）：
  *              ① 撤回 V1.15.3 的 `Object.keys(devPoolRead())[0]` 兜底 —— 设备池里**第一台**
@@ -195,7 +199,7 @@ function currentSsid() {
 
 /* ★ 2026-12-09：版本常量改成从文件头常量同步，避免「头写 1.14.2、日志打 1.13.2」的误会。
    以后只改上面 FILE_VER 一处即可。 */
-const FILE_VER = '1.15.8';
+const FILE_VER = '1.15.9';
 const CFG = {
   version: 'harvest-' + FILE_VER,
 
@@ -2271,7 +2275,7 @@ function main() {
                否则同一轮里若有两个 job 写同一个 env，第二个还会拿旧值当 base，
                把第一个刚写的冲掉。 */
             rec.value = nv;
-            const isNewRow = job.pin && job.pin !== '_' && String(rec_old || '').indexOf(job.pin) === -1;
+            const isNewRow = job.pin && job.pin.charAt(0) !== '_' && String(rec_old || '').indexOf(job.pin) === -1;
             applied.push({ env: job.env, value: nv, cron: job.cron, note: job.note, quiet: !!job.quiet, isNew: isNewRow });
           });
         });
